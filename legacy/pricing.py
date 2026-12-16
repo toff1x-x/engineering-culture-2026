@@ -11,11 +11,12 @@ BULK_DISCOUNT = 0.05
 SMALL_ORDER_THRESHOLD = 500
 LARGE_ORDER_THRESHOLD = 1000
 
-# Знижка за типом клієнта: (для замовлення понад LARGE, для понад SMALL).
+# Знижка за типом клієнта: "large" для замовлення понад LARGE_ORDER_THRESHOLD,
+# "small" для замовлення понад SMALL_ORDER_THRESHOLD.
 CUSTOMER_DISCOUNTS = {
-    "regular": (0.10, 0.05),
-    "vip": (0.15, 0.10),
-    "staff": (0.20, 0.15),
+    "regular": {"large": 0.10, "small": 0.05},
+    "vip": {"large": 0.15, "small": 0.10},
+    "staff": {"large": 0.20, "small": 0.15},
 }
 
 WELCOME_DISCOUNT = 0.05
@@ -40,11 +41,11 @@ def _line_total(item):
 def _apply_customer_discount(total, customer_type):
     if customer_type not in CUSTOMER_DISCOUNTS:
         return total
-    large_discount, small_discount = CUSTOMER_DISCOUNTS[customer_type]
+    discounts = CUSTOMER_DISCOUNTS[customer_type]
     if total > LARGE_ORDER_THRESHOLD:
-        return total - total * large_discount
+        return total - total * discounts["large"]
     if total > SMALL_ORDER_THRESHOLD:
-        return total - total * small_discount
+        return total - total * discounts["small"]
     return total
 
 
