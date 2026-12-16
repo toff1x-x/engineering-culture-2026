@@ -1,3 +1,5 @@
+[![CI](https://github.com/toff1x-x/engineering-culture-2026/actions/workflows/ci.yml/badge.svg)](https://github.com/toff1x-x/engineering-culture-2026/actions/workflows/ci.yml)
+
 # Helpdesk кафедри
 
 Сервіс для заявок, з якими студенти й викладачі звертаються на кафедру: не
