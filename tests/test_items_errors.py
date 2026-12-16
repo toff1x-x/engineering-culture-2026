@@ -11,7 +11,7 @@ def test_missing_ticket_gives_404():
 
     response = client.get("/items/999")
 
-    assert response.status_code == 500
+    assert response.status_code == 404
 
 
 def test_ticket_with_empty_title_is_rejected_with_422():
