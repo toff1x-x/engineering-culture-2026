@@ -129,7 +129,7 @@ Docker не працює.
 ## Запуск з релізу
 
 ```bash
-docker run --rm -p 8000:8000 ghcr.io/toff1x-x/engineering-culture-2026:v0.1.0
+docker run --rm -p 8000:8000 -e APP_ENV=production ghcr.io/toff1x-x/engineering-culture-2026:v0.1.1
 ```
 
-Перевірка: `curl http://127.0.0.1:8000/health` має повернути `"version": "0.1.0"`.
+Перевірка: `curl http://127.0.0.1:8000/health` має повернути `"version": "0.1.1"`.
