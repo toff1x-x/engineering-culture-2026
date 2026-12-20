@@ -2,7 +2,7 @@
 
 ## Статус
 
-Accepted, 20.12.2026, PR_URL
+Accepted, 20.12.2026, https://github.com/toff1x-x/engineering-culture-2026/pull/38
 
 ## Контекст
 
