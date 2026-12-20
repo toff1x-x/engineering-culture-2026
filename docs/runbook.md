@@ -67,3 +67,30 @@ docker logs helpdesk
 ```bash
 docker run --rm -p 8000:8000 ghcr.io/toff1x-x/engineering-culture-2026:v0.1.0
 ```
+
+## Сервіс віддає 500
+
+Ознака: у звіті `tools/load.py` або в `/metrics` з'явився код 500, клієнти бачать `Internal Server Error`. Приклад повного розбору: [постмортем 2026-12-20](postmortems/2026-12-20-items-500.md).
+
+Скільки помилок і на яких шляхах:
+
+```bash
+grep -c '"status": 500' service.log
+grep '"status": 500' service.log | head -3
+```
+
+Клас винятку і місце в коді (рядки з `src/app` у трасуванні):
+
+```bash
+grep -m1 -A80 "Traceback" service.log | grep -A2 "src/app"
+```
+
+Якщо помилка з'явилась після останнього злиття, спершу зупиніть аварію: кнопка **Revert** на сторінці того pull request або маленький `fix:` PR, що прибирає зламаний виклик. Для релізу див. розділ «Як відкотити реліз». Лагодити причину з тестом треба окремим PR.
+
+Перевірити, що аварію зупинено:
+
+```bash
+python3 tools/healthcheck.py http://127.0.0.1:8000; echo "exit=$?"
+python3 tools/load.py --seconds 120
+grep -c '"status": 500' service.log
+```
