@@ -72,10 +72,15 @@ def read_metrics() -> dict:
 
 
 @app.get("/items", response_model=list[Item])
-def list_items(status: ItemStatus | None = None, sort: str = "created_at") -> list[Item]:
+def list_items(
+    status: ItemStatus | None = None, sort: str = "created_at", q: str | None = None
+) -> list[Item]:
     items = storage.list_all()
     if status is not None:
         items = [item for item in items if item.status == status]
+    needle = (q or "").strip().casefold()
+    if needle:
+        items = [item for item in items if needle in item.title.casefold()]
     newest_first = sort.startswith("-")
     field = sort.lstrip("-")
     if field != "created_at":
