@@ -1,23 +1,72 @@
 """HTTP-шар сервісу: чотири ендпойнти і нічого зайвого."""
 
-from fastapi import FastAPI, HTTPException
+import time
+import uuid
+
+from fastapi import FastAPI, HTTPException, Request
 
 from app import __version__
 from app.config import settings
 from app.models import Item, ItemCreate, ItemStatus, ItemUpdate
+from app.observability import level_for, logger, metrics, request_id_var
 from app.storage import storage
 from app.summary import router as summary_router
 
 app = FastAPI(title=settings.app_name, version=__version__, lifespan=settings.lifespan)
 
-print(f"Стартує {settings.app_name}, оточення {settings.app_env}")
+logger.info(
+    "service.start",
+    extra={"app_name": settings.app_name, "env": settings.app_env, "version": __version__},
+)
 app.include_router(summary_router)
+
+
+@app.middleware("http")
+async def log_requests(request: Request, call_next):
+    """Один рядок JSON на кожен запит, лічильники і заголовок X-Request-ID."""
+    request_id = uuid.uuid4().hex[:8]
+    token = request_id_var.set(request_id)
+    started = time.perf_counter()
+    fields = {"method": request.method, "path": request.url.path}
+    try:
+        try:
+            response = await call_next(request)
+        except Exception as error:
+            duration_ms = round((time.perf_counter() - started) * 1000, 2)
+            metrics.observe(500, duration_ms)
+            logger.error(
+                "request",
+                extra={
+                    **fields,
+                    "status": 500,
+                    "duration_ms": duration_ms,
+                    "error": type(error).__name__,
+                },
+            )
+            raise
+        duration_ms = round((time.perf_counter() - started) * 1000, 2)
+        metrics.observe(response.status_code, duration_ms)
+        logger.log(
+            level_for(response.status_code),
+            "request",
+            extra={**fields, "status": response.status_code, "duration_ms": duration_ms},
+        )
+        response.headers["X-Request-ID"] = request_id
+        return response
+    finally:
+        request_id_var.reset(token)
 
 
 @app.get("/health")
 def health() -> dict[str, str]:
     """Проста перевірка живості. Потрібна пайплайну і моніторингу."""
     return {"status": "ok", "version": __version__}
+
+
+@app.get("/metrics")
+def read_metrics() -> dict:
+    """Лічильники з моменту старту процесу: скільки запитів, скільки 5xx, коди і p95."""
+    return metrics.snapshot()
 
 
 @app.get("/items", response_model=list[Item])
@@ -35,7 +84,7 @@ def list_items(status: ItemStatus | None = None, sort: str = "created_at") -> li
 @app.post("/items", response_model=Item, status_code=201)
 def create_item(payload: ItemCreate) -> Item:
     item = storage.add(payload)
-    print(f"Створено запис {item.id}")
+    logger.info("item.created", extra={"item_id": item.id})
     return item
 
 
