@@ -30,9 +30,29 @@ curl http://127.0.0.1:8000/health
 
 Немає відповіді або `Connection refused`: сервіс не піднявся, дивіться логи нижче.
 
+Перевірка з кодом виходу (0 живий, 1 ні) і лічильники з моменту старту:
+
+```bash
+python3 tools/healthcheck.py http://127.0.0.1:8000
+curl -s http://127.0.0.1:8000/metrics
+```
+
 ## Де логи
 
-Лог друкується в той самий термінал, де запущений сервіс, і для `make run`, і для `docker run`. Якщо контейнер запущений у фоні з `-d --name helpdesk`:
+Сервіс пише один рядок JSON на подію в stdout: і `make run`, і `docker run` друкують його в той самий термінал. Щоб лог лишився у файлі, запускайте з перенаправленням:
+
+```bash
+make run > service.log 2>&1
+```
+
+Помилки і повільні місця одним фільтром за полем:
+
+```bash
+grep '"level": "error"' service.log
+grep '"status": 500' service.log | head
+```
+
+Кожен рядок запиту має `ts`, `request_id`, `method`, `path`, `status` і `duration_ms`; той самий `request_id` клієнт бачить у заголовку `X-Request-ID`. Якщо контейнер запущений у фоні з `-d --name helpdesk`:
 
 ```bash
 docker logs helpdesk
